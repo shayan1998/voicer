@@ -1,0 +1,128 @@
+name: Release Voicer (macOS & Windows)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build TinyASR static library
+        run: ./scripts/build_tinyasr.sh
+
+      - name: Download TinyASR models
+        run: ./scripts/download_models.sh
+
+      - name: Build & bundle Voicer.app
+        run: ./scripts/bundle_app.sh
+
+      - name: Create macOS DMG installer
+        run: ./scripts/create_dmg.sh
+
+      - name: Upload macOS DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-release
+          path: build/Voicer-macOS-arm64.dmg
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "windows -> target"
+
+      - name: Install Tauri CLI
+        uses: taiki-e/install-action@v2
+        with:
+          tool: tauri-cli@2
+
+      - name: Build portable Windows package & download models
+        shell: pwsh
+        run: ./scripts/build_windows.ps1
+
+      - name: Zip portable Windows build
+        shell: pwsh
+        run: Compress-Archive -Path dist/Voicer-Windows/* -DestinationPath Voicer-Windows-x64-portable.zip
+
+      - name: Copy models into Tauri resources and build NSIS installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path windows/resources/models | Out-Null
+          Copy-Item models/en-fa.tzf, models/fa.tzf, models/silero_vad.onnx, models/tinylid.bin windows/resources/models/
+          Set-Location windows
+          cargo tauri build --config tauri.release.conf.json
+          $nsis = Get-ChildItem "target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
+          Copy-Item $nsis.FullName "../Voicer-Windows-x64-setup.exe"
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: |
+            Voicer-Windows-x64-setup.exe
+            Voicer-Windows-x64-portable.zip
+
+  publish-release:
+    needs: [build-macos, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download macOS artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-release
+          path: release-assets
+
+      - name: Download Windows artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-release
+          path: release-assets
+
+      - name: List release assets
+        run: ls -lh release-assets/
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: "Voicer ${{ inputs.tag || github.ref_name }}"
+          body: |
+            ## Voicer — Offline Persian & English Speech-to-Text (Telegram TinyASR)
+
+            ### فایل‌های نصبی آماده (شامل مدل‌های آفلاین فارسی و انگلیسی):
+            - **macOS (Apple Silicon):** `Voicer-macOS-arm64.dmg` — باز کنید و `Voicer.app` را داخل `Applications` بکشید.
+            - **Windows (64-bit Installer):** `Voicer-Windows-x64-setup.exe` — نسخه نصبی استاندارد ویندوز.
+            - **Windows (Portable):** `Voicer-Windows-x64-portable.zip` — بدون نیاز به نصب، اکسترکت کنید و `Voicer.exe` را اجرا کنید.
+
+            ### ویژگی‌ها
+            - کاملاً آفلاین و محلی روی CPU (`0.0%` CPU در حالت پس‌زمینه)
+            - شورت‌کات سراسری `Z + Space` (قابل تغییر از منوی نوار بالا / System Tray)
+            - تشخیص خودکار زبان (`Auto`) + انتخاب دستی `فارسی` و `EN`
+            - فرمان‌های صوتی: `بفرست`، `پاک کن`، `کلمه آخر رو پاک کن`، `خط جدید`، `لغو کن`
+          files: |
+            release-assets/*

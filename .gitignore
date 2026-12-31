@@ -6,3 +6,4 @@ models/
 vendor/tinyasr/
 windows/target/
 windows/gen/
+windows/resources/
