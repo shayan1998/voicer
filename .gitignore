@@ -1,5 +1,8 @@
 .build/
 build/
+dist/
 .DS_Store
 models/
 vendor/tinyasr/
+windows/target/
+windows/gen/

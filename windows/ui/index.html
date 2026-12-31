@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voicer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="shell" class="shell">
+    <div id="card" class="card">
+      <!-- Header (draggable region) -->
+      <div class="header" data-tauri-drag-region>
+        <div class="header-left">
+          <button id="micBtn" class="orb-btn" title="شروع / توقف ضبط">
+            <span id="orbPulse" class="orb-pulse"></span>
+            <span class="orb-core">
+              <svg id="micIcon" viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+                <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a1 1 0 1 0-2 0 3 3 0 0 1-6 0 1 1 0 1 0-2 0 5 5 0 0 0 4 4.9V19H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-3.1A5 5 0 0 0 17 11z"/>
+              </svg>
+              <svg id="stopIcon" class="hidden" viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+                <rect x="5" y="5" width="14" height="14" rx="3"/>
+              </svg>
+            </span>
+          </button>
+
+          <div class="status-group">
+            <div class="status-row">
+              <span id="statusText" class="status-text">در حال بارگذاری مدل...</span>
+              <span id="detectedBadge" class="detected-badge hidden">✨ فارسی</span>
+            </div>
+            <div id="waveform" class="waveform">
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <div class="lang-pill">
+            <button class="lang-btn active" data-lang="auto">Auto</button>
+            <button class="lang-btn" data-lang="fa">فارسی</button>
+            <button class="lang-btn" data-lang="en">EN</button>
+          </div>
+
+          <button id="vcBtn" class="icon-btn active" title="فرمان‌های صوتی (بفرست، پاک کن، خط جدید، لغو کن)">✨</button>
+          <button id="closeBtn" class="icon-btn" title="بستن (Esc)">✕</button>
+        </div>
+      </div>
+
+      <!-- Error Banner -->
+      <div id="errorBanner" class="error-banner hidden"></div>
+
+      <!-- Editable Transcript Box -->
+      <div class="editor-wrap">
+        <textarea
+          id="transcript"
+          class="transcript"
+          dir="auto"
+          spellcheck="false"
+          placeholder="در حال بارگذاری مدل‌های TinyASR..."
+        ></textarea>
+        <div id="toast" class="toast hidden"></div>
+      </div>
+
+      <!-- Footer -->
+      <div class="footer">
+        <div id="chipsRow" class="chips-row">
+          <span class="chip">«بفرست»</span>
+          <span class="chip">«پاک کن»</span>
+          <span class="chip">«خط جدید»</span>
+          <span class="chip">«لغو کن»</span>
+        </div>
+        <div id="hintRow" class="hint-row hidden">
+          Enter: درج · Shift+Enter: خط جدید · Esc: لغو
+        </div>
+
+        <div class="actions">
+          <button id="clearBtn" class="secondary-btn hidden">پاک کردن</button>
+          <button id="confirmBtn" class="primary-btn" disabled>
+            <span>تأیید و درج</span>
+            <span class="ret-icon">↵</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
