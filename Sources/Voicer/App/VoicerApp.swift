@@ -4,11 +4,69 @@ import SwiftUI
 @main
 struct VoicerMain {
     static func main() {
+        let args = CommandLine.arguments
+        if let idx = args.firstIndex(of: "--render-preview"), idx + 1 < args.count {
+            let outPath = args[idx + 1]
+            let app = NSApplication.shared
+            app.setActivationPolicy(.prohibited)
+            renderPreviewImage(to: outPath)
+            return
+        }
+
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory) // Menu bar app, no Dock icon
         let delegate = AppDelegate()
         app.delegate = delegate
         app.run()
+    }
+
+    @MainActor
+    static func renderPreviewImage(to path: String) {
+        let controller = AppController(previewMode: true)
+        let preview = ZStack {
+            LinearGradient(
+                colors: [
+                    Color(red: 0.03, green: 0.06, blue: 0.09),
+                    Color(red: 0.05, green: 0.11, blue: 0.13),
+                    Color(red: 0.06, green: 0.07, blue: 0.16)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            Circle()
+                .fill(Color(red: 0.06, green: 0.73, blue: 0.51).opacity(0.18))
+                .frame(width: 280, height: 280)
+                .blur(radius: 70)
+                .offset(x: -170, y: -70)
+            Circle()
+                .fill(Color(red: 0.22, green: 0.24, blue: 0.72).opacity(0.22))
+                .frame(width: 300, height: 300)
+                .blur(radius: 75)
+                .offset(x: 180, y: 80)
+
+            PopupView(controller: controller)
+        }
+        .frame(width: 680, height: 360)
+        .preferredColorScheme(.dark)
+
+        let renderer = ImageRenderer(content: preview)
+        renderer.scale = 2.0
+        guard let nsImage = renderer.nsImage,
+              let tiff = nsImage.tiffRepresentation,
+              let rep = NSBitmapImageRep(data: tiff),
+              let png = rep.representation(using: .png, properties: [:]) else {
+            fputs("Failed to render preview PNG\n", stderr)
+            exit(1)
+        }
+        do {
+            let url = URL(fileURLWithPath: path)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try png.write(to: url)
+            print("Saved preview to \(path)")
+        } catch {
+            fputs("Write error: \(error)\n", stderr)
+            exit(1)
+        }
     }
 }
 

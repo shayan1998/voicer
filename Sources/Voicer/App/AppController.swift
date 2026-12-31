@@ -13,6 +13,7 @@ public final class AppController: ObservableObject {
     @Published public var errorMessage: String? = nil
     @Published public var voiceCommandsEnabled: Bool = true
     @Published public var commandToast: String? = nil
+    public let isPreviewMode: Bool
 
     public var statusText: String {
         if !isModelLoaded { return "در حال بارگذاری مدل..." }
@@ -34,7 +35,20 @@ public final class AppController: ObservableObject {
 
     public var onMenuStateChanged: (() -> Void)?
 
-    public init() {
+    public init(previewMode: Bool = false) {
+        self.isPreviewMode = previewMode
+        if previewMode {
+            self.isModelLoaded = true
+            self.isRecording = true
+            self.isPanelVisible = true
+            self.audioLevel = 0.72
+            self.languageMode = .auto
+            self.detectedLanguage = "fa"
+            self.voiceCommandsEnabled = true
+            self.text = "سلام! این متن به‌صورت کاملاً آفلاین و زنده با Voicer و مدل TinyASR تلگرام به متن تبدیل شده است."
+            return
+        }
+
         if let savedLang = UserDefaults.standard.string(forKey: "VoicerLanguageMode"),
            let mode = LanguageMode(rawValue: savedLang) {
             self.languageMode = mode

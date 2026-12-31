@@ -307,14 +307,25 @@ public struct PopupView: View {
     private var transcriptBox: some View {
         ZStack(alignment: .bottom) {
             ZStack(alignment: isPersianText ? .topTrailing : .topLeading) {
-                TextEditor(text: $controller.text)
-                    .font(.system(size: 15.5, weight: .regular))
-                    .foregroundColor(.white.opacity(0.95))
-                    .scrollContentBackground(.hidden)
-                    .environment(\.layoutDirection, isPersianText ? .rightToLeft : .leftToRight)
-                    .multilineTextAlignment(isPersianText ? .trailing : .leading)
-                    .padding(10)
-                    .frame(minHeight: 100, maxHeight: 165)
+                if controller.isPreviewMode {
+                    Text(controller.text)
+                        .font(.system(size: 15.5, weight: .regular))
+                        .lineSpacing(5)
+                        .foregroundColor(.white.opacity(0.95))
+                        .environment(\.layoutDirection, isPersianText ? .rightToLeft : .leftToRight)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, minHeight: 100, maxHeight: 165, alignment: .topLeading)
+                        .padding(14)
+                } else {
+                    TextEditor(text: $controller.text)
+                        .font(.system(size: 15.5, weight: .regular))
+                        .foregroundColor(.white.opacity(0.95))
+                        .scrollContentBackground(.hidden)
+                        .environment(\.layoutDirection, isPersianText ? .rightToLeft : .leftToRight)
+                        .multilineTextAlignment(isPersianText ? .trailing : .leading)
+                        .padding(10)
+                        .frame(minHeight: 100, maxHeight: 165)
+                }
 
                 if controller.text.isEmpty {
                     Text(controller.isModelLoaded
